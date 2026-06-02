@@ -1,34 +1,17 @@
-const API_URL = 'https://fakestoreapi.com';
+const API_URL = 'https://fakestoreapi.com/products';
 
 export async function fetchProducts() {
-    try {
-        const response = await fetch(`${API_URL}/products`);
-        if (!response.ok) throw new Error('Network response was not ok');
-        return await response.json();
-    } catch (error) {
-        console.error('Error fetching products:', error);
-        throw error;
+    const response = await fetch(API_URL);
+    if (!response.ok) {
+        throw new Error('Ошибка загрузки товаров');
     }
+    return await response.json();
 }
 
 export async function fetchProductById(id) {
-    try {
-        const response = await fetch(`${API_URL}/products/${id}`);
-        if (!response.ok) throw new Error('Network response was not ok');
-        return await response.json();
-    } catch (error) {
-        console.error('Error fetching product:', error);
-        throw error;
+    const response = await fetch(`${API_URL}/${id}`);
+    if (!response.ok) {
+        throw new Error('Ошибка загрузки товара');
     }
-}
-
-export async function fetchCategories() {
-    try {
-        const response = await fetch(`${API_URL}/products/categories`);
-        if (!response.ok) throw new Error('Network response was not ok');
-        return await response.json();
-    } catch (error) {
-        console.error('Error fetching categories:', error);
-        throw error;
-    }
+    return await response.json();
 }

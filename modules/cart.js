@@ -1,92 +1,59 @@
 import { Cart } from './models.js';
 
-let currentCart = null;
-let currentProductsData = [];
-
-export function initCart(productsData) {
-    currentProductsData = productsData;
-    currentCart = Cart.load(productsData);
-    return currentCart;
-}
-
 export function loadCart() {
-    if (!currentCart) {
-        currentCart = Cart.load(currentProductsData);
+    try {
+        const savedCart = JSON.parse(localStorage.getItem('cart') || '{"items":[]}');
+        return new Cart(Array.isArray(savedCart.items) ? savedCart.items : []);
+    } catch (error) {
+        return new Cart([]);
     }
-    return currentCart;
 }
 
 export function saveCart(cart) {
-    currentCart = cart;
-    currentCart.save();
-}
-
-export function addToCart(productId, quantity = 1) {
-    if (!currentCart) {
-        currentCart = Cart.load(currentProductsData);
-    }
-    const product = currentProductsData.find(p => p.id === productId);
-    if (product) {
-        currentCart.addItem(productId, quantity, product);
-    } else {
-        currentCart.addItem(productId, quantity, null);
-    }
-    updateCartCount();
-}
-
-export function removeFromCart(productId) {
-    if (currentCart) {
-        currentCart.removeItem(productId);
-        updateCartCount();
-    }
-}
-
-export function updateQuantity(productId, delta) {
-    if (currentCart) {
-        currentCart.updateQuantity(productId, delta);
-        updateCartCount();
-    }
-}
-
-export function getCartCount() {
-    if (!currentCart) {
-        currentCart = Cart.load(currentProductsData);
-    }
-    return currentCart.getItemCount();
-}
-
-export function getCartTotal() {
-    if (!currentCart) {
-        currentCart = Cart.load(currentProductsData);
-    }
-    return currentCart.getTotalPrice();
+    localStorage.setItem('cart', JSON.stringify({ items: cart.items }));
 }
 
 export function updateCartCount() {
-    const cartCountSpan = document.getElementById('cartCount');
-    if (cartCountSpan) {
-        const count = getCartCount();
-        cartCountSpan.textContent = count;
-    }
+    const cartCount = document.getElementById('cartCount');
+    if (!cartCount) return;
+
+    const cart = loadCart();
+    cartCount.textContent = cart.getTotalItems();
 }
 
-export function clearCart() {
-    if (currentCart) {
-        currentCart.items = [];
-        currentCart.save();
-        updateCartCount();
+export function addToCart(productId) {
+    const cart = loadCart();
+    const id = Number(productId);
+    const item = cart.items.find(item => Number(item.productId) === id);
+
+    if (item) {
+        item.quantity = Number(item.quantity) + 1;
+    } else {
+        cart.items.push({ productId: id, quantity: 1 });
     }
+
+    saveCart(cart);
 }
 
-export function setProductsData(productsData) {
-    currentProductsData = productsData;
-    if (currentCart) {
-        // Обновляем данные товаров в корзине
-        currentCart.items.forEach(item => {
-            const product = currentProductsData.find(p => p.id === item.productId);
-            if (product) {
-                item.product = product;
-            }
-        });
+export function removeFromCart(productId) {
+    const id = Number(productId);
+    const cart = loadCart();
+    cart.items = cart.items.filter(item => Number(item.productId) !== id);
+    saveCart(cart);
+}
+
+export function updateQuantity(productId, change) {
+    const id = Number(productId);
+    const cart = loadCart();
+    const item = cart.items.find(item => Number(item.productId) === id);
+
+    if (!item) return;
+
+    item.quantity = Number(item.quantity) + Number(change);
+
+    if (item.quantity <= 0) {
+        cart.items = cart.items.filter(item => Number(item.productId) !== id);
     }
+
+    saveCart(cart);
 }
